@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CNC VMC HMC AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#17243a;padding:22px 16px}
+header h1{color:#38bdf8;margin:0;font-size:25px}
+header p{color:#bdc9d9;font-size:13px}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#1d2b40;padding:17px;border-radius:13px;margin:13px 0}
+h2{font-size:19px;color:#38bdf8}
+button{background:#0284c7;color:white;border:0;border-radius:9px;padding:12px;margin:4px;cursor:pointer}
+button.active{background:#16a34a}
+input,select,textarea{width:100%;padding:13px;border:1px solid #475569;border-radius:9px;background:#0f172a;color:white;margin:8px 0}
+pre{white-space:pre-wrap;background:#0b1220;padding:13px;border-radius:9px;color:#86efac;overflow-wrap:anywhere}
+.small{color:#aab9cb;font-size:13px}
+footer{text-align:center;padding:25px;color:#94a3b8}
+</style>
+</head>
+<body>
+
+<header>
+<h1>⚙ CNC • VMC • HMC AI</h1>
+<p id="subtitle">Your Smart Machining Learning Assistant</p>
+<button onclick="changeLang()" id="lang">தமிழ்</button>
+</header>
+
+<main>
+<div class="card">
+<h2 id="welcome">Welcome to CNC AI</h2>
+<p id="intro">Learn machine operation, G codes, M codes and programming.</p>
+</div>
+
+<div class="card">
+<h2 id="machineTitle">Select Machine</h2>
+<button onclick="machine('CNC Turning')">CNC Turning</button>
+<button onclick="machine('VMC')">VMC</button>
+<button onclick="machine('HMC')">HMC</button>
+<p id="selected">Selected: CNC Turning</p>
+</div>
+
+<div class="card">
+<h2 id="topicTitle">Learning Topics</h2>
+<button onclick="topic('G')">G Codes</button>
+<button onclick="topic('M')">M Codes</button>
+<button onclick="topic('program')">Programming</button>
+<button onclick="topic('operation')">Operation</button>
+<div id="result" class="small">Select a topic to learn.</div>
+</div>
+
+<div class="card">
+<h2>🔍 G Code / M Code Library</h2>
+<input id="search" placeholder="Search G00, G01, M03, M05..." oninput="searchCode()">
+<div id="library"></div>
+</div>
+
+<div class="card">
+<h2>🤖 CNC AI Assistant</h2>
+<p class="small" id="askText">Ask a machining question (Tamil or English)</p>
+<textarea id="question" rows="3" placeholder="Example: Explain G01 in Tamil"></textarea>
+<button onclick="askAI()" id="askButton">Get Answer</button>
+<div id="answer"></div>
+</div>
+
+<div class="card">
+<h2>⚠ Safety Reminder</h2>
+<p class="small">Always verify programs, offsets, tools, work holding and machine-specific codes with the official machine manual and a qualified operator. Never run unverified code directly on a machine.</p>
+</div>
+</main>
+
+<footer>CNC-VMC-HMC-AI | Version 1.0</footer>
+
+<script>
+let tamil=false;
+let currentMachine="CNC Turning";
+
+const codes=[
+["G00","Rapid positioning","வேகமான நகர்வு"],
+["G01","Linear interpolation","நேர்கோட்டு வெட்டு"],
+["G02","Clockwise circular interpolation","வலஞ்சுழி வட்ட இயக்கம்"],
+["G03","Counterclockwise circular interpolation","இடஞ்சுழி வட்ட இயக்கம்"],
+["G04","Dwell","குறிப்பிட்ட நேரம் நிறுத்தம்"],
+["G20","Inch input","இன்ச் அளவு"],
+["G21","Metric input","மில்லிமீட்டர் அளவு"],
+["G28","Return to reference position","Reference நிலைக்கு திரும்புதல்"],
+["G40","Cancel cutter compensation","Cutter compensation ரத்து"],
+["G41","Cutter compensation left","இடது compensation"],
+["G42","Cutter compensation right","வலது compensation"],
+["G43","Tool length compensation","Tool length compensation"],
+["G49","Cancel tool length compensation","Tool length compensation ரத்து"],
+["G54","Work coordinate system","Work coordinate"],
+["G90","Absolute programming","முழுமையான coordinate"],
+["G91","Incremental programming","Relative coordinate"],
+["M00","Program stop","நிரல் நிறுத்தம்"],
+["M01","Optional stop","விருப்ப நிறுத்தம்"],
+["M02","Program end","நிரல் முடிவு"],
+["M03","Spindle clockwise","Spindle வலஞ்சுழி"],
+["M04","Spindle counterclockwise","Spindle இடஞ்சுழி"],
+["M05","Spindle stop","Spindle நிறுத்தம்"],
+["M06","Tool change","Tool மாற்றம்"],
+["M08","Coolant ON","Coolant ON"],
+["M09","Coolant OFF","Coolant OFF"],
+["M30","Program end and reset","நிரல் முடித்து Reset"]
+];
+
+function machine(name){
+currentMachine=name;
+document.getElementById("selected").innerText="Selected: "+name;
+}
+
+function changeLang(){
+tamil=!tamil;
+document.getElementById("lang").innerText=tamil?"English":"தமிழ்";
+document.getElementById("welcome").innerText=tamil?"CNC AI-க்கு வரவேற்கிறோம்":"Welcome to CNC AI";
+document.getElementById("intro").innerText=tamil?"இயந்திர இயக்கம், G Code, M Code மற்றும் Programming கற்றுக்கொள்ளுங்கள்.":"Learn machine operation, G codes, M codes and programming.";
+document.getElementById("machineTitle").innerText=tamil?"இயந்திரத்தை தேர்வு செய்யுங்கள்":"Select Machine";
+document.getElementById("topicTitle").innerText=tamil?"கற்றல் தலைப்புகள்":"Learning Topics";
+document.getElementById("askText").innerText=tamil?"உங்கள் கேள்வியை தமிழில் அல்லது ஆங்கிலத்தில் கேளுங்கள்":"Ask a machining question (Tamil or English)";
+document.getElementById("askButton").innerText=tamil?"பதில் பெறுங்கள்":"Get Answer";
+searchCode();
+}
+
+function topic(type){
+let data={
+G:"G00, G01, G02, G03, G04, G20, G21, G28, G40, G41, G42, G43, G49, G54, G90, G91",
+M:"M00, M01, M02, M03, M04, M05, M06, M08, M09, M30",
+program:"Program structure: Safety check → Tool selection → Work offset → Spindle → Feed → Machining → Program end.",
+operation:"Check work holding, tool condition, offsets, coolant, spindle direction and machine safety before operation."
+};
+let tamilData={
+G:"G00 வேகமான நகர்வு, G01 நேர்கோட்டு வெட்டு, G02/G03 வட்ட இயக்கம், G90 Absolute, G91 Incremental.",
+M:"M03 Spindle ON clockwise, M04 எதிர்திசை, M05 Spindle Stop, M08 Coolant ON, M09 Coolant OFF, M30 Program End.",
+program:"Program அமைப்பு: Safety check → Tool selection → Work offset → Spindle → Feed → Machining → Program end.",
+operation:"வேலை தொடங்கும் முன் Job holding, Tool condition, Offset, Coolant மற்றும் Machine safety சரிபார்க்கவும்."
+};
+document.getElementById("result").innerHTML="<pre>"+(tamil?tamilData[type]:data[type])+"</pre>";
+}
+
+function searchCode(){
+let q=document.getElementById("search").value.toUpperCase();
+let filtered=codes.filter(c=>c.join(" ").toUpperCase().includes(q));
+document.getElementById("library").innerHTML=filtered.map(c=>
+"<div class='card'><b>"+c[0]+"</b> — "+c[1]+"<p class='small'>"+c[2]+"</p></div>"
+).join("") || "No code found";
+}
+
+function askAI(){
+let q=document.getElementById("question").value.trim();
+if(!q){alert("Please enter a question");return;}
+document.getElementById("answer").innerHTML=
+"<div class='card'><b>Question:</b> "+escapeHTML(q)+
+"<p class='small'>"+(tamil?"இது தற்போது Demo Assistant. உண்மையான AI பதில்களுக்கு AI API மற்றும் Backend இணைப்பு தேவை.":"This is currently a demo assistant. A real AI answer requires an AI API and backend connection.")+"</p></div>";
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+searchCode();
+</script>
+</body>
+</html>
