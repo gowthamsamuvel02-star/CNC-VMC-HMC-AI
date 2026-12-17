@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>CNC VMC HMC AI</title>
+<style>
+:root{--bg:#101827;--panel:#1d2c42;--panel2:#142238;--blue:#0795d0;--cyan:#48c5f4;--text:#f4f7fb;--muted:#aebbd0;--line:#40516a;--green:#36c98f;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.45}
+header{padding:22px 16px;background:#17243a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0;color:var(--cyan)}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:950px;margin:auto;padding:14px}
+.card{background:var(--panel);border:1px solid #263951;border-radius:17px;padding:18px;margin:12px 0}
+h2{font-size:20px;color:var(--cyan);margin:0 0 14px}h3{font-size:16px;margin:0 0 8px}
+p{margin:7px 0}.muted,.hint{color:var(--muted);font-size:13px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button,.tab{background:var(--blue);border:0;color:white;border-radius:11px;padding:12px 15px;font-size:14px;cursor:pointer}
+button.secondary,.tab{background:#263b55}button.active,.tab.active{background:var(--blue)}
+input,textarea,select{width:100%;background:#101a2b;border:1px solid var(--line);border-radius:11px;color:white;padding:13px;font-size:15px;margin:6px 0 10px}
+textarea{min-height:105px;resize:vertical}label{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.tile{background:#14243a;border:1px solid #344a64;padding:13px;border-radius:12px;text-align:left}
+.tile b{display:block;color:#fff;margin-bottom:4px}.tile span{font-size:12px;color:var(--muted)}
+.result{background:#101a2b;border:1px solid var(--line);padding:13px;border-radius:12px;margin-top:10px}
+.code{font-family:monospace;color:#8fe0ff;font-size:16px}
+.pill{display:inline-block;background:#0c638e;padding:4px 8px;border-radius:20px;font-size:11px;margin:2px}
+.hidden{display:none!important}.danger{border-left:4px solid var(--red);padding:10px;background:#352431;border-radius:7px}
+.good{color:var(--green)}.nav{display:flex;gap:7px;overflow:auto;padding:10px 0}.nav button{white-space:nowrap}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c1524;padding:12px;border-radius:10px;color:#d6e9ff}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+@media(min-width:700px){main{padding:22px}.card{padding:22px}header{padding-left:max(20px,calc((100% - 950px)/2))}}
+</style>
+</head>
+<body>
+<header>
+<h1>⚙ CNC VMC HMC AI</h1>
+<p>Machining Learning • G & M Codes • Programming • Troubleshooting</p>
+</header>
+<main>
+<section class="card">
+<h2>Machine Selection</h2>
+<div class="grid" id="machineChoices">
+<button class="tile active" data-machine="CNC Turning" onclick="setMachine(this)"><b>🔩 CNC Turning</b><span>2-axis lathe • FANUC</span></button>
+<button class="tile" data-machine="VMC" onclick="setMachine(this)"><b>🧰 VMC</b><span>Vertical machining</span></button>
+<button class="tile" data-machine="HMC" onclick="setMachine(this)"><b>🏭 HMC</b><span>Horizontal machining</span></button>
+</div>
+<p class="hint" id="selectedMachine">Selected: CNC Turning</p>
+</section>
+
+<section class="card">
+<h2>Learning Topics</h2>
+<div class="grid">
+<button onclick="showTopic('G Codes')">G Codes</button>
+<button onclick="showTopic('M Codes')">M Codes</button>
+<button onclick="showTopic('Programming')">Programming</button>
+<button onclick="showTopic('Operation')">Operation</button>
+<button onclick="showTopic('Offsets')">Tool & Work Offsets</button>
+<button onclick="showTopic('Safety')">Safety</button>
+</div>
+<div id="topicContent" class="result"><b>Choose a topic to learn.</b><p class="muted">Short explanations are available in English and Tamil.</p></div>
+</section>
+
+<section class="card">
+<h2>🔎 G Code / M Code Library</h2>
+<div class="row">
+<button class="secondary active" id="gTab" onclick="setCodeType('G')">G Codes</button>
+<button class="secondary" id="mTab" onclick="setCodeType('M')">M Codes</button>
+</div>
+<label for="codeSearch">Search code or keyword</label>
+<input id="codeSearch" placeholder="Example: G98, G00, spindle, coolant" oninput="searchCodes()">
+<div id="codeResults" aria-live="polite"></div>
+<p class="hint">Code meanings can vary by controller, machine builder and mode. Confirm with your machine manual.</p>
+</section>
+
+<section class="card">
+<h2>💻 Programming Examples</h2>
+<label>Choose machine</label>
+<select id="programMachine" onchange="renderProgram()">
+<option value="turn">CNC Turning – FANUC 2-axis</option>
+<option value="vmc">VMC – FANUC milling</option>
+<option value="hmc">HMC – machining basics</option>
+</select>
+<div id="programOutput" class="result"></div>
+<button class="secondary" onclick="copyProgram()">Copy example</button>
+<p class="danger">Training example only. Do not run directly. Verify stock, tools, offsets, workholding, clearances, speeds, feeds and machine-specific codes with a qualified person.</p>
+</section>
+
+<section class="card">
+<h2>🤖 CNC AI Assistant</h2>
+<p class="muted">Ask a machining question in Tamil or English. This starter version gives built-in guidance for common topics. Live AI requires a secure backend connection.</p>
+<label for="question">Your question</label>
+<textarea id="question" placeholder="Example: G98 meaning enna? / Explain tool offset"></textarea>
+<button onclick="askAssistant()">Get Answer</button>
+<div id="answer" class="result hidden" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<h2>🚨 Alarm & Troubleshooting Guide</h2>
+<label for="alarmSearch">Search symptom or alarm keyword</label>
+<input id="alarmSearch" placeholder="Example: overtravel, servo, tool offset" oninput="searchAlarms()">
+<div id="alarmResults"></div>
+<p class="hint">Alarm numbers and recovery steps are controller- and machine-specific. Use the exact machine manual.</p>
+</section>
+
+<section class="card">
+<h2>📐 Machining Quick Reference</h2>
+<div class="grid">
+<div class="tile"><b>Cutting speed</b><span>Turning: V = πDN / 1000</span></div>
+<div class="tile"><b>RPM</b><span>N = 1000V / πD</span></div>
+<div class="tile"><b>Feed rate</b><span>Milling: F = fz × z × N</span></div>
+<div class="tile"><b>Units</b><span>Metric: mm, mm/min, RPM</span></div>
+</div>
+<p class="hint">Use manufacturer recommendations and verify units, tool limits and material data before machining.</p>
+</section>
+
+<section class="card">
+<h2>⚠ Safety Reminder</h2>
+<p>Always verify programs, offsets, tools, work holding, clearances, coolant and machine-specific codes with the official machine manual and a qualified operator. Never run unverified code directly on a machine.</p>
+</section>
+<footer>CNC VMC HMC AI • Learning tool • Version 2.1 – code search fix</footer>
+</main>
+<script>
+let machine='CNC Turning', codeType='G', lastProgram='';
+const codes={
+G:[
+['G00','Rapid positioning','Move axes rapidly to a position.','அச்சுகள் விரைவாக நகரும். பாதை மற்றும் clearance சரிபார்க்கவும்.','Turning / Milling'],
+['G01','Linear interpolation','Controlled straight-line feed move.','Feed rate-ல் நேர்கோட்டில் நகரும்.','Turning / Milling'],
+['G02','Clockwise circular interpolation','Clockwise arc movement; plane and format matter.','Clockwise வட்ட இயக்கம். Plane மற்றும் format சரிபார்க்கவும்.','Turning / Milling'],
+['G03','Counterclockwise circular interpolation','Counterclockwise arc movement.','Counterclockwise வட்ட இயக்கம்.','Turning / Milling'],
+['G04','Dwell','Pause for a programmed time; format varies.','குறிப்பிட்ட நேரம் pause. Format controller-ஐப் பொறுத்தது.','Turning / Milling'],
+['G17','XY plane selection','Select XY plane on many FANUC controls.','பல FANUC control-களில் XY plane தேர்வு.','Milling'],
+['G18','XZ plane selection','Select XZ plane; commonly used on lathes.','XZ plane தேர்வு; lathe-ல் பொதுவாக பயன்படும்.','Turning'],
+['G19','YZ plane selection','Select YZ plane.','YZ plane தேர்வு.','Milling'],
+['G20','Inch input','Select inch units on supported controls.','Inch unit தேர்வு.','Turning / Milling'],
+['G21','Metric input','Select metric units (mm) on supported controls.','Metric mm unit தேர்வு.','Turning / Milling'],
+['G28','Return to machine reference position','Reference return sequence varies; use safe intermediate point.','Machine reference position-க்கு திரும்பும்; safe point அவசியம்.','Turning / Milling'],
+['G40','Cutter/tool nose compensation cancel','Cancel supported cutter or nose compensation.','Tool compensation cancel.','Turning / Milling'],
+['G41','Cutter/tool nose compensation left','Compensation direction depends on path and control.','Tool path-ன் இடப்புற compensation.','Turning / Milling'],
+['G42','Cutter/tool nose compensation right','Compensation direction depends on path and control.','Tool path-ன் வலப்புற compensation.','Turning / Milling'],
+['G43','Tool length compensation positive','Apply tool length compensation, commonly on mills.','Milling-ல் tool length compensation.','Milling'],
+['G49','Tool length compensation cancel','Cancel tool length compensation.','Tool length compensation cancel.','Milling'],
+['G54','Work coordinate system 1','Select work offset G54.','Work zero offset G54 தேர்வு.','Turning / Milling'],
+['G55','Work coordinate system 2','Select work offset G55.','Work offset G55 தேர்வு.','Turning / Milling'],
+['G56','Work coordinate system 3','Select work offset G56.','Work offset G56 தேர்வு.','Turning / Milling'],
+['G57','Work coordinate system 4','Select work offset G57.','Work offset G57 தேர்வு.','Turning / Milling'],
+['G58','Work coordinate system 5','Select work offset G58.','Work offset G58 தேர்வு.','Turning / Milling'],
+['G59','Work coordinate system 6','Select work offset G59.','Work offset G59 தேர்வு.','Turning / Milling'],
+['G70','Finishing cycle','Finishing cycle on many FANUC turning controls. Confirm format.','சில FANUC lathe-களில் finishing cycle. Format சரிபார்க்கவும்.','Turning'],
+['G71','Rough turning cycle','Common FANUC lathe roughing cycle; block format varies.','Lathe roughing cycle. Format control-ஐப் பொறுத்தது.','Turning'],
+['G72','Facing roughing cycle','Common lathe facing roughing cycle.','Facing roughing cycle.','Turning'],
+['G73','Pattern repeating cycle','Cycle meaning/format depends on control and machine.','Pattern repeating cycle; manual பார்க்கவும்.','Turning / Milling'],
+['G74','Peck drilling / reverse tapping cycle','Meaning differs between lathe and mill controls.','Lathe/Mill-ல் பயன்பாடு மாறலாம். Manual பார்க்கவும்.','Turning / Milling'],
+['G76','Threading cycle','Multi-pass threading cycle on many FANUC lathes; format varies.','பல FANUC lathe-களில் threading cycle. Format சரிபார்க்கவும்.','Turning'],
+['G80','Canned cycle cancel','Cancel active canned drilling cycle on supported mills.','Canned cycle cancel.','Milling'],
+['G81','Drilling cycle','Simple drilling canned cycle on supported controls.','Drilling canned cycle.','Milling'],
+['G82','Spot drilling / dwell cycle','Drilling cycle with dwell on many controls.','Dwell உடன் drilling cycle.','Milling'],
+['G83','Peck drilling cycle','Deep-hole peck drilling cycle on supported controls.','Peck drilling cycle.','Milling'],
+['G84','Tapping cycle','Tapping cycle; spindle and feed synchronization matter.','Tapping cycle; synchronization முக்கியம்.','Milling'],
+['G90','Absolute programming','Coordinates measured from active work zero on many controls.','Work zero-ஐ அடிப்படையாகக் கொண்ட absolute value.','Turning / Milling'],
+['G91','Incremental programming','Coordinates measured from current position.','தற்போதைய இடத்திலிருந்து incremental value.','Turning / Milling'],
+['G94','Feed per minute mode','Feed specified per minute on supported controls.','ஒரு நிமிடத்திற்கான feed.','Turning / Milling'],
+['G95','Feed per revolution mode','Feed specified per spindle revolution on supported controls.','ஒரு revolution-க்கான feed.','Turning / Milling'],
+['G96','Constant surface speed','CSS mode on many lathes; set safe RPM limit as required.','Constant surface speed; RPM limit அவசியம்.','Turning'],
+['G97','Constant RPM mode','Cancel CSS and use fixed spindle RPM on many lathes.','Fixed RPM mode.','Turning'],
+['G98','Return level / feed mode (control dependent)','On many FANUC milling controls: canned-cycle return to initial level. On many FANUC lathes: feed per minute. Check exact control.','FANUC milling-ல் initial level return ஆக இருக்கலாம்; lathe-ல் feed/min ஆக இருக்கலாம். Control manual அவசியம்.','Turning / Milling'],
+['G99','R-plane return / feed mode (control dependent)','On many FANUC mills: canned-cycle return to R plane. On many FANUC lathes: feed per revolution. Check exact control.','FANUC milling-ல் R-plane return; lathe-ல் feed/rev ஆக இருக்கலாம். Manual பார்க்கவும்.','Turning / Milling']
+],
+M:[
+['M00','Program stop','Stop program execution.','Program நிறுத்தம்.','Turning / Milling'],
+['M01','Optional stop','Stop only when optional stop switch is enabled.','Optional stop ON இருந்தால் நிற்கும்.','Turning / Milling'],
+['M02','Program end','End program; reset behavior varies.','Program முடிவு.','Turning / Milling'],
+['M03','Spindle clockwise','Start spindle clockwise.','Spindle clockwise சுழலும்.','Turning / Milling'],
+['M04','Spindle counterclockwise','Start spindle counterclockwise.','Spindle எதிர் திசையில் சுழலும்.','Turning / Milling'],
+['M05','Spindle stop','Stop spindle.','Spindle நிற்கும்.','Turning / Milling'],
+['M06','Tool change','Tool change command on many machining centers; machine-specific.','பல machining center-களில் tool change.','Milling'],
+['M08','Coolant on','Switch coolant on where configured.','Coolant ON.','Turning / Milling'],
+['M09','Coolant off','Switch coolant off.','Coolant OFF.','Turning / Milling'],
+['M19','Spindle orientation','Orient spindle; exact behavior machine-specific.','Spindle orientation.','Turning / Milling'],
+['M30','Program end and reset','End program and commonly rewind/reset.','Program முடிந்து reset/rewind.','Turning / Milling'],
+['M98','Subprogram call','Call a subprogram; syntax varies by control.','Subprogram call.','Turning / Milling'],
+['M99','Subprogram return / loop','Return from subprogram or loop depending on program structure.','Subprogram return/loop.','Turning / Milling']
+]};
+const topics={
+'G Codes':['G codes are preparatory functions. They define motion, coordinate modes, planes and machining cycles.','G Code என்பது motion, coordinate mode, plane, cycle போன்றவற்றைத் தேர்வு செய்யும் command.'],
+'M Codes':['M codes are miscellaneous machine functions such as spindle, coolant, stop and program control.','M Code என்பது spindle, coolant, stop போன்ற machine functions-ஐ கட்டுப்படுத்தும் command.'],
+'Programming':['Typical program structure: program number, safety line, tool call, spindle, approach, cutting moves, retract, stop and end. Exact format depends on controller.','Program-ல் safety line, tool, spindle, approach, cutting, retract, stop, end ஆகியவை இருக்கும். Controller format முக்கியம்.'],
+'Operation':['Before cycle start: inspect workholding, tool condition, offsets, door/interlocks, coolant, program number and single-block/dry-run plan.','Cycle start முன் work holding, tool, offset, door, coolant, program அனைத்தையும் சரிபார்க்கவும்.'],
+'Offsets':['Geometry offset describes tool geometry; wear offset makes small corrections. Work offset sets the part zero. Confirm sign and axis conventions on the control.','Geometry offset tool அளவு; wear offset சிறிய correction; work offset part zero அமைக்கும். Sign சரிபார்க்கவும்.'],
+'Safety':['Use PPE, keep guards closed, keep hands away from moving parts, verify clamping and run prove-out safely. Never bypass interlocks.','PPE அணியவும். Guard மூடவும். Moving parts அருகில் கை வைக்க வேண்டாம். Interlock bypass செய்யக்கூடாது.']
+};
+const alarms=[
+['Overtravel','Axis travel limit exceeded or commanded move beyond allowed travel. Check position, offsets, program path and limit status; do not force axis.','Axis travel limit மீறப்பட்டுள்ளது. Position, offset, program path சரிபார்க்கவும்.'],
+['Servo','Servo alarm can relate to drive, motor, feedback, overload or wiring. Record exact alarm number and consult machine manual/maintenance.','Servo alarm-க்கு பல காரணங்கள் இருக்கலாம். Exact alarm number பதிவு செய்து manual/maintenance பார்க்கவும்.'],
+['Tool offset','Incorrect or missing geometry/wear offset can cause size or position errors. Verify tool station, offset number, sign and measured value.','Tool offset number, sign, geometry/wear value சரிபார்க்கவும்.'],
+['Spindle','Spindle alarm may involve drive, load, orientation, lubrication or interlock. Check exact alarm details and manual.','Spindle alarm-ன் exact code மற்றும் manual சரிபார்க்கவும்.'],
+['Coolant','Check coolant level, pump, filter, flow and machine interlocks according to the manual.','Coolant level, pump, filter, flow சரிபார்க்கவும்.']
+];
+function setMachine(btn){machine=btn.dataset.machine;document.querySelectorAll('#machineChoices button').forEach(x=>x.classList.toggle('active',x===btn));document.getElementById('selectedMachine').textContent='Selected: '+machine;searchCodes()}
+function showTopic(t){const a=topics[t];document.getElementById('topicContent').innerHTML='<h3>'+t+'</h3><p>'+a[0]+'</p><p>'+a[1]+'</p>'}
+function setCodeType(t){codeType=t;document.getElementById('gTab').classList.toggle('active',t==='G');document.getElementById('mTab').classList.toggle('active',t==='M');document.getElementById('codeSearch').value='';searchCodes()}
+function searchCodes(){
+  const q=document.getElementById('codeSearch').value.trim().toLowerCase();
+  // Search every entry. Machine filtering previously hid valid codes.
+  const data=codes[codeType].filter(c=>c.join(' ').toLowerCase().includes(q));
+  const box=document.getElementById('codeResults');
+  box.innerHTML=data.length
+    ? data.map(c=>`<div class="result"><div class="code">${c[0]} – ${c[1]}</div><p>${c[2]}</p><p>${c[3]}</p><span class="pill">${c[4]}</span></div>`).join('')
+    : `<p>No ${codeType} code found for “${escapeHTML(q)}”. Try G00, G01, G98, G71 or M03. Clear the search box to see all codes.</p>`;
+}
+const programs={
+turn:`O0100 (TRAINING - 2 AXIS TURNING)\nG21 G18 G40 G99\n(VERIFY SAFE START FOR YOUR CONTROL)\nT0101\nG97 S500 M03\nM08\nG00 X... Z...\nG01 ... F...\nG00 X... Z...\nM09\nM05\nM30`,
+vmc:`O0200 (TRAINING - VMC)\nG21 G17 G40 G49 G80\nG54\nT01 M06\nS... M03\nG00 X... Y...\nG43 H01 Z...\nM08\nG01 Z... F...\nG00 Z...\nM09\nM05\nM30`,
+hmc:`O0300 (TRAINING - HMC)\n(VERIFY PALLET AND WORK OFFSET)\nG21 G17 G40 G49 G80\nG54\nT01 M06\nS... M03\nG00 X... Y...\nG43 H01 Z...\nM08\n(ADD VERIFIED CUTTING MOVES)\nG00 Z...\nM09\nM05\nM30`
+};
+function renderProgram(){lastProgram=programs[document.getElementById('programMachine').value];document.getElementById('programOutput').innerHTML='<pre>'+lastProgram+'</pre><p class="hint">Dots (...) are placeholders, not executable values.</p>'}
+function copyProgram(){if(!lastProgram)renderProgram();navigator.clipboard?.writeText(lastProgram).then(()=>alert('Example copied')).catch(()=>alert('Copy not available in this browser.'))}
+function searchAlarms(){const q=document.getElementById('alarmSearch').value.toLowerCase();let a=alarms.filter(x=>x.join(' ').toLowerCase().includes(q));document.getElementById('alarmResults').innerHTML=a.map(x=>`<div class="result"><b>${x[0]}</b><p>${x[1]}</p><p>${x[2]}</p></div>`).join('')||'<p>No matching guide. Enter the exact alarm number and check the machine manual.</p>'}
+function askAssistant(){const q=document.getElementById('question').value.trim();const out=document.getElementById('answer');if(!q){alert('Please enter a question.');return}let ans='This starter assistant does not have a live AI connection yet. Please check the exact controller and machine manual. ';const s=q.toLowerCase();if(s.includes('g98'))ans='G98 meaning depends on the control and machine. On many FANUC milling controls it returns a canned cycle to the initial level; on many FANUC lathes it selects feed per minute. Confirm your exact control manual. Tamil: FANUC milling-ல் initial level return ஆகவும், lathe-ல் feed per minute ஆகவும் இருக்கலாம்.';else if(s.includes('g99'))ans='G99 meaning depends on control. On many FANUC mills it returns to the R plane in canned cycles; on many FANUC lathes it selects feed per revolution. Confirm the manual. Tamil: Milling-ல் R-plane return; lathe-ல் feed/rev ஆக இருக்கலாம்.';else if(s.includes('g71'))ans='G71 is commonly a rough turning cycle on FANUC lathes. The exact two-block/one-block format and parameters depend on control series. Verify stock allowance, depth of cut, tool nose radius and safe retract.';else if(s.includes('offset'))ans='Check the correct tool station and offset number, geometry/wear page, axis, sign and measured value. Make small verified corrections only. Tamil: Tool number, offset number, axis, sign சரிபார்க்கவும்.';else if(s.includes('m03')||s.includes('spindle'))ans='M03 commonly starts the spindle clockwise; confirm spindle direction, chuck/workholding and RPM limit before starting. M05 stops the spindle.';else if(s.includes('coolant'))ans='M08 commonly turns coolant on and M09 turns coolant off. Confirm machine configuration and coolant flow.';out.innerHTML='<b>Question:</b> '+escapeHTML(q)+'<hr>'+escapeHTML(ans)+'<hr><span class="hint">Built-in guidance only • Live AI API not connected.</span>';out.classList.remove('hidden')}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+searchCodes();renderProgram();searchAlarms();
+</script>
+</body>
+</html>
